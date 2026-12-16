@@ -91,6 +91,7 @@
     display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
     font-size:16px;font-weight:700;padding:14px;border-radius:12px;border:none;cursor:pointer;
   }
+  .btn.new{background:var(--ink);color:#fff;font-size:18px;padding:16px;margin-bottom:14px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
   .btn.add{background:#eef4e2;color:#3f6312;border:1px dashed var(--lime)}
   .btn.primary{background:var(--green);color:#fff}
   .btn.secondary{background:#fff;color:var(--ink);border:2px solid var(--ink)}
@@ -130,10 +131,11 @@
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 346.15 97.82" aria-label="PoGo" id="logoSvg"><path d="M522.31,267c-.45,0-1.52.08-1.52.08s-2.67,1.28-4.84,2.23a66.43,66.43,0,0,0-8.16,4.15c.11,3.1,1.56,4.82,5.83,4.5,2.38-.18,4.58-1.94,5.87-7,.35-1.34,2.18-3.33,2.82-4" transform="translate(-232.14 -240.18)" style="fill:#0ac0dd"/><path d="M510.91,240.18c27.86,0,48.93,21.16,48.95,48.21,0,27.86-21,49.59-48.88,49.61S462.05,316.31,462,288.46C462,261.41,483.06,240.2,510.91,240.18Zm.06,81.56c17.06,0,30.77-14.41,30.76-33.33,0-18.13-13.75-32-30.81-32s-30.77,13.88-30.76,32C480.17,307.37,493.91,321.75,511,321.74Z" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M503.71,324.9s1.71-36.38,33-37.66c0,0-22.68,11.65-21.28,37.69,0,0-4.54-1.24-11.69,0" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M488.17,319.81s4.62-41.07,41.88-42.6c0,0-27.86,8.1-31.66,48.8,0,0-1.13-7.64-9.66-6.2" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M472.72,308.58s2.75-20.66,24.12-35.13c6.26-4.24,15.7-8.09,25.49-6.48a49.75,49.75,0,0,0-18.48,10.23c-8.8,7.66-17.15,21.07-19.58,41.65,0,0-6.06-8.17-11.55-10.27" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M344.45,240.18c27.86,0,48.91,21.19,48.91,48.24,0,27.86-21.05,49.58-48.91,49.58s-48.91-21.72-48.91-49.58C295.54,261.37,316.6,240.18,344.45,240.18Zm0,81.56c17.06,0,30.79-14.39,30.79-33.32,0-18.12-13.73-32-30.79-32s-30.78,13.86-30.78,32C313.67,307.35,327.39,321.74,344.45,321.74Z" transform="translate(-232.14 -240.18)" style="fill:#0ac0dd"/><path d="M240.81,256.57h-8.67V241.78h43.32c17.72,0,30.12,12.39,30.12,30.78s-12.4,31.19-30.12,31.19H258.27V336.4H240.81Zm31.45,32.25c9.86,0,15.46-6.39,15.46-16.26s-5.6-16-15.19-16H258.27v32.25Z" transform="translate(-232.14 -240.18)" style="fill:#fff"/><path d="M448.49,303.45h14.44c-5,11-15.46,18.29-27.59,18.29-17.06,0-30.78-14.39-30.78-33.32,0-18.12,13.72-32,30.78-32a30.17,30.17,0,0,1,22.77,10.27c5.62-9.07,6-10.07,9.42-15a49.28,49.28,0,0,0-32.19-11.51c-27.85,0-48.91,21.19-48.91,48.24,0,27.86,21.06,49.58,48.91,49.58s48.78-21.6,48.91-49.33H448.49Z" transform="translate(-232.14 -240.18)" style="fill:#007940"/><path d="M569,241.37a9.45,9.45,0,1,1-9.18,9.44A9.33,9.33,0,0,1,569,241.37Zm0,17.5a8.06,8.06,0,1,0-7.64-8.06A7.8,7.8,0,0,0,569,258.87ZM565.91,247H565v-1.22h4.55a2.87,2.87,0,0,1,3,3,2.65,2.65,0,0,1-1.9,2.68v0a1.14,1.14,0,0,1,.52.55l1.17,2.34a.69.69,0,0,0,.7.34h.26v1.17h-.75c-.75,0-1.09-.08-1.46-.78l-1.4-2.76a.87.87,0,0,0-.94-.57h-1.4v4.11h-1.46Zm3.36,3.67a1.71,1.71,0,0,0,1.79-1.88,1.65,1.65,0,0,0-1.79-1.79h-1.9v3.67Z" transform="translate(-232.14 -240.18)" style="fill:#fff"/></svg>
     <div class="title">Onsite Invoice</div>
   </div>
-  <button type="button" id="newBtn">New</button>
 </header>
 
 <main>
+
+  <button type="button" class="btn new" id="newBtn">↻ Start New Report</button>
 
   <!-- 1. Visit -->
   <section class="card">
@@ -186,7 +188,7 @@
 <div class="actions">
   <div class="inner">
     <button type="button" class="btn primary" id="emailBtn">✉️ Email Onsite Report</button>
-    <div class="to">To: <span id="toAddr"></span> &middot; v11</div>
+    <div class="to">To: <span id="toAddr"></span> &middot; v12</div>
   </div>
 </div>
 
@@ -256,16 +258,14 @@
 
   function clearReport() {
     stopMic();
-    const tech = val('techName');
-    try { sessionStorage.removeItem(STORE_KEY); } catch (e) {}
+    try { sessionStorage.removeItem(STORE_KEY); localStorage.removeItem(TECH_KEY); } catch (e) {}
     document.querySelectorAll('[data-save]').forEach(el => { el.value = ''; });
-    $('techName').value = tech;
     $('reportDate').value = todayISO();
     photos = [];
     renderPhotos();
   }
   $('newBtn').addEventListener('click', () => {
-    if (!confirm('Start a new report? This clears the current form and photos.')) return;
+    if (!confirm('Start a new report? This clears all fields and photos.')) return;
     clearReport();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     toast('New report started');

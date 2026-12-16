@@ -197,8 +197,7 @@
 
   // ===== Settings =====
   const TO_EMAIL = 'dave.zelnio@binmaster.com';
-  const SUBJECT = 'OnsitePogoInv';
-  const STORE_KEY = 'pogoReportDraft_v2';   // sessionStorage: cleared when the page/tab is closed
+    const STORE_KEY = 'pogoReportDraft_v2';   // sessionStorage: cleared when the page/tab is closed
   const TECH_KEY  = 'pogoInvoiceTech_v1';    // localStorage: remembers technician name only
   const MAX_PHOTO_PX = 1600;
 
@@ -368,6 +367,12 @@
     }
   }
 
+  // Any tap anywhere except the active mic button stops listening.
+  // (Tapping another box's mic stops this one, then starts that one.)
+  document.addEventListener('click', e => {
+    if (mic.on && mic.btn && !mic.btn.contains(e.target)) stopMic();
+  }, true);
+
   document.querySelectorAll('.mic[data-target]').forEach(btn => {
     btn.innerHTML = MIC_ICON;
     btn.addEventListener('click', () => toggleMic($(btn.dataset.target), btn));
@@ -429,9 +434,6 @@
   });
 
   // ===== Build report =====
-  function subject() {
-    return SUBJECT;
-  }
   function buildBody() {
     let b = '';
     b += `ONSITE POGO INVOICE\n`;
@@ -563,7 +565,7 @@
   function openMailto(extra) {
     const body = buildBody() + (extra ? '\n' + extra + '\n' : '');
     window.location.href =
-      `mailto:${TO_EMAIL}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(body)}`;
+      `mailto:${TO_EMAIL}?body=${encodeURIComponent(body)}`;
   }
   function downloadBlob(blob, name) {
     const url = URL.createObjectURL(blob);
@@ -601,7 +603,6 @@
     if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({
         files: [file],
-        title: subject(),
         text: `Send to: ${TO_EMAIL}\n\n${buildBody()}\nFull report with photos is in the attached PDF.`
       }).then(() => {
         toast(`Make sure the email is addressed to ${TO_EMAIL}`, 5000);

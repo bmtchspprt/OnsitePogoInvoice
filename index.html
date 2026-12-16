@@ -197,7 +197,7 @@
 
   // ===== Settings =====
   const TO_EMAIL = 'dave.zelnio@binmaster.com';
-  const SUBJECT_PREFIX = 'Onsite Pogo Invoice';
+  const SUBJECT = 'OnsitePogoInv';
   const STORE_KEY = 'pogoReportDraft_v2';   // sessionStorage: cleared when the page/tab is closed
   const TECH_KEY  = 'pogoInvoiceTech_v1';    // localStorage: remembers technician name only
   const MAX_PHOTO_PX = 1600;
@@ -272,12 +272,12 @@
   });
 
   // ===== Voice dictation =====
-  // One recognizer is shared by every mic button. Tapping a different mic while
-  // listening just moves the text to that box (no restart), which avoids the
-  // phone refusing to start a second session.
+  // Each mic tap starts a fresh listening session for that box only.
+  // Tapping a different box's mic ends the first session (that box keeps its
+  // text) and starts a new one for the new box.
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const IS_ANDROID = /Android/i.test(navigator.userAgent);
-  const mic = { on: false, rec: null, target: null, btn: null, base: '', offset: 0, finals: 0, doneValue: null };
+  const mic = { on: false, rec: null, target: null, btn: null, base: '', emptyRestarts: 0 };
 
   function joinText(base, spoken) {
     spoken = spoken.trim();
@@ -286,45 +286,37 @@
     return base + (/\n$/.test(base) ? '' : ' ') + spoken;
   }
 
-  function setTarget(target, btn) {
-    if (mic.btn) mic.btn.classList.remove('on');
-    if (mic.target && mic.doneValue != null) mic.target.value = mic.doneValue; // half-heard phrase moves to the new box
-    mic.doneValue = null;
-    mic.target = target;
-    mic.btn = btn;
-    mic.base = target.value.replace(/[ \t]+$/, '');
-    mic.offset = mic.finals;      // only results from here on go to this box
-    btn.classList.add('on');
+  function killRec() {
+    const r = mic.rec;
+    mic.rec = null;
+    if (!r) return;
+    r.onresult = null; r.onerror = null; r.onend = null;   // ignore anything it says from now on
+    try { r.abort(); } catch (e) { try { r.stop(); } catch (e2) {} }
   }
 
-  function startSession() {
+  function startSession(fromTap) {
     const r = new SR();
     r.lang = 'en-US';
-    r.continuous = !IS_ANDROID;   // Android Chrome repeats text in continuous mode; restart instead
+    r.continuous = !IS_ANDROID;   // Android repeats words in continuous mode; restart instead
     r.interimResults = true;
     mic.rec = r;
-    mic.offset = 0;
-    mic.finals = 0;
+    mic.base = mic.target.value.replace(/[ \t]+$/, '');
+    let heard = false;
 
     r.onresult = ev => {
       if (mic.rec !== r || !mic.target) return;
-      let spoken = '', done = '', finals = 0;
-      for (let i = 0; i < ev.results.length; i++) {
-        if (ev.results[i].isFinal) finals = i + 1;
-      }
-      for (let i = mic.offset; i < ev.results.length; i++) {
-        const t = ' ' + ev.results[i][0].transcript.trim();
-        spoken += t;
-        if (i < finals) done += t;
-      }
-      mic.finals = finals;
-      mic.doneValue = joinText(mic.base, done);   // text without the half-heard phrase
+      let spoken = '';
+      for (let i = 0; i < ev.results.length; i++) spoken += ' ' + ev.results[i][0].transcript.trim();
+      if (spoken.trim()) { heard = true; mic.emptyRestarts = 0; }
       mic.target.value = joinText(mic.base, spoken);
       save();
     };
     r.onerror = ev => {
+      if (mic.rec !== r) return;
       if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-        toast('Microphone blocked. Allow mic access for this site in your browser settings.', 5000);
+        toast(fromTap
+          ? 'Microphone blocked. Allow mic access for this site in your browser settings.'
+          : 'Tap the mic to keep talking.', 4000);
         stopMic();
       } else if (ev.error === 'audio-capture') {
         toast('No microphone found.');
@@ -332,22 +324,21 @@
       }
     };
     r.onend = () => {
-      if (mic.rec !== r) return;
-      if (!mic.on) return;
-      // Session ended on its own (pause in speech, Android single-phrase mode): keep listening
-      mic.base = mic.target.value.replace(/[ \t]+$/, '');
-      mic.doneValue = null;
-      try { startSession(); }
-      catch (e) { stopMic(); }
+      if (mic.rec !== r || !mic.on) return;
+      mic.rec = null;
+      // Session ended on its own (pause, Android one-phrase mode): keep listening in the same box
+      if (!heard && ++mic.emptyRestarts > 6) { stopMic(); return; }
+      setTimeout(() => {
+        if (!mic.on || mic.rec) return;
+        try { startSession(false); } catch (e) { stopMic(); }
+      }, 250);
     };
     r.start();
   }
 
   function stopMic() {
     mic.on = false;
-    const r = mic.rec;
-    mic.rec = null;
-    if (r) { try { r.stop(); } catch (e) {} }
+    killRec();
     if (mic.btn) mic.btn.classList.remove('on');
     mic.target = null; mic.btn = null;
   }
@@ -359,19 +350,21 @@
       return;
     }
     if (mic.on && mic.target === target) { stopMic(); return; }
-    if (mic.on) {                  // already listening in another box: switch boxes
-      setTarget(target, btn);
-      toast('Now talking into this box', 1800);
-      return;
-    }
-    mic.on = true;
-    setTarget(target, btn);
+
+    killRec();                                   // finish any other box; it keeps its text
+    if (mic.btn) mic.btn.classList.remove('on');
+    mic.on = true; mic.target = target; mic.btn = btn; mic.emptyRestarts = 0;
+    btn.classList.add('on');
     try {
-      startSession();
+      startSession(true);
       toast('Listening… tap the mic again to stop', 2500);
     } catch (e) {
-      stopMic();
-      toast('Could not start the microphone. Try again.');
+      // The previous session may still be shutting down: try once more shortly
+      setTimeout(() => {
+        if (!mic.on || mic.target !== target || mic.rec) return;
+        try { startSession(true); }
+        catch (e2) { stopMic(); toast('Could not start the microphone. Try again.'); }
+      }, 400);
     }
   }
 
@@ -437,7 +430,7 @@
 
   // ===== Build report =====
   function subject() {
-    return `${SUBJECT_PREFIX} - ${fmtDate($('reportDate').value || todayISO())}`;
+    return SUBJECT;
   }
   function buildBody() {
     let b = '';
@@ -609,7 +602,7 @@
       navigator.share({
         files: [file],
         title: subject(),
-        text: `Send to: ${TO_EMAIL}\nSubject: ${subject()}\n\n${buildBody()}\nFull report with photos is in the attached PDF.`
+        text: `Send to: ${TO_EMAIL}\n\n${buildBody()}\nFull report with photos is in the attached PDF.`
       }).then(() => {
         toast(`Make sure the email is addressed to ${TO_EMAIL}`, 5000);
       }).catch(err => {

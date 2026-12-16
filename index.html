@@ -184,7 +184,6 @@
 <div class="actions">
   <div class="inner">
     <button type="button" class="btn primary" id="emailBtn">✉️ Email Onsite Report</button>
-    <button type="button" class="btn secondary hidden" id="shareBtn">📎 Send with Photos</button>
     <div class="to">To: <span id="toAddr"></span></div>
   </div>
 </div>
@@ -197,15 +196,18 @@
 
   // ===== Settings =====
   const TO_EMAIL = 'dave.zelnio@binmaster.com';
-  const SUBJECT_PREFIX = 'PoGo Onsite Invoice';
-  const STORE_KEY = 'pogoInvoiceDraft_v1';
-  const TECH_KEY  = 'pogoInvoiceTech_v1';
+  const SUBJECT_PREFIX = 'Onsite Pogo Invoice';
+  const STORE_KEY = 'pogoReportDraft_v2';   // sessionStorage: cleared when the page/tab is closed
+  const TECH_KEY  = 'pogoInvoiceTech_v1';    // localStorage: remembers technician name only
   const MAX_PHOTO_PX = 1600;
 
   const $ = id => document.getElementById(id);
   const MIC_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>';
 
   $('toAddr').textContent = TO_EMAIL;
+
+  // Remove any old report saved by earlier versions of this app
+  try { localStorage.removeItem('pogoInvoiceDraft_v1'); } catch (e) {}
 
   // ===== Toast =====
   let toastTimer;
@@ -229,26 +231,20 @@
   }
   const val = id => ($(id).value || '').trim();
 
-  // ===== Save / restore draft (text only; photos stay in memory) =====
+  // ===== Draft: kept only while this page/tab is open =====
   function save() {
     const data = {};
-    document.querySelectorAll('[data-save]').forEach(el => {
-      data[el.id] = el.type === 'checkbox' ? el.checked : el.value;
-    });
+    document.querySelectorAll('[data-save]').forEach(el => { data[el.id] = el.value; });
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(data));
+      sessionStorage.setItem(STORE_KEY, JSON.stringify(data));
       if (data.techName) localStorage.setItem(TECH_KEY, data.techName);
-    } catch (e) { /* storage unavailable */ }
+    } catch (e) {}
   }
   function restore() {
     let data = null;
-    try { data = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) {}
+    try { data = JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null'); } catch (e) {}
     if (data) {
-      document.querySelectorAll('[data-save]').forEach(el => {
-        if (!(el.id in data)) return;
-        if (el.type === 'checkbox') el.checked = !!data[el.id];
-        else el.value = data[el.id];
-      });
+      document.querySelectorAll('[data-save]').forEach(el => { if (el.id in data) el.value = data[el.id]; });
     }
     if (!$('reportDate').value) $('reportDate').value = todayISO();
     if (!$('techName').value) {
@@ -256,34 +252,104 @@
     }
   }
   document.addEventListener('input', e => { if (e.target.matches('[data-save]')) save(); });
-  document.addEventListener('change', e => { if (e.target.matches('[data-save]')) save(); });
 
-  $('newBtn').addEventListener('click', () => {
-    if (!confirm('Start a new report? This clears the current form and photos.')) return;
+  function clearReport() {
     stopMic();
     const tech = val('techName');
-    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
-    document.querySelectorAll('[data-save]').forEach(el => {
-      if (el.type === 'checkbox') el.checked = false; else el.value = '';
-    });
+    try { sessionStorage.removeItem(STORE_KEY); } catch (e) {}
+    document.querySelectorAll('[data-save]').forEach(el => { el.value = ''; });
     $('techName').value = tech;
     $('reportDate').value = todayISO();
     photos.forEach(p => URL.revokeObjectURL(p.url));
     photos = [];
-    renderPhotos(); save();
+    renderPhotos();
+  }
+  $('newBtn').addEventListener('click', () => {
+    if (!confirm('Start a new report? This clears the current form and photos.')) return;
+    clearReport();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     toast('New report started');
   });
 
   // ===== Voice dictation =====
+  // One recognizer is shared by every mic button. Tapping a different mic while
+  // listening just moves the text to that box (no restart), which avoids the
+  // phone refusing to start a second session.
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let rec = null, recTarget = null, recBtn = null;
+  const IS_ANDROID = /Android/i.test(navigator.userAgent);
+  const mic = { on: false, rec: null, target: null, btn: null, base: '', offset: 0, finals: 0, doneValue: null };
+
+  function joinText(base, spoken) {
+    spoken = spoken.trim();
+    if (!spoken) return base;
+    if (!base) return spoken.charAt(0).toUpperCase() + spoken.slice(1);
+    return base + (/\n$/.test(base) ? '' : ' ') + spoken;
+  }
+
+  function setTarget(target, btn) {
+    if (mic.btn) mic.btn.classList.remove('on');
+    if (mic.target && mic.doneValue != null) mic.target.value = mic.doneValue; // half-heard phrase moves to the new box
+    mic.doneValue = null;
+    mic.target = target;
+    mic.btn = btn;
+    mic.base = target.value.replace(/[ \t]+$/, '');
+    mic.offset = mic.finals;      // only results from here on go to this box
+    btn.classList.add('on');
+  }
+
+  function startSession() {
+    const r = new SR();
+    r.lang = 'en-US';
+    r.continuous = !IS_ANDROID;   // Android Chrome repeats text in continuous mode; restart instead
+    r.interimResults = true;
+    mic.rec = r;
+    mic.offset = 0;
+    mic.finals = 0;
+
+    r.onresult = ev => {
+      if (mic.rec !== r || !mic.target) return;
+      let spoken = '', done = '', finals = 0;
+      for (let i = 0; i < ev.results.length; i++) {
+        if (ev.results[i].isFinal) finals = i + 1;
+      }
+      for (let i = mic.offset; i < ev.results.length; i++) {
+        const t = ' ' + ev.results[i][0].transcript.trim();
+        spoken += t;
+        if (i < finals) done += t;
+      }
+      mic.finals = finals;
+      mic.doneValue = joinText(mic.base, done);   // text without the half-heard phrase
+      mic.target.value = joinText(mic.base, spoken);
+      save();
+    };
+    r.onerror = ev => {
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+        toast('Microphone blocked. Allow mic access for this site in your browser settings.', 5000);
+        stopMic();
+      } else if (ev.error === 'audio-capture') {
+        toast('No microphone found.');
+        stopMic();
+      }
+    };
+    r.onend = () => {
+      if (mic.rec !== r) return;
+      if (!mic.on) return;
+      // Session ended on its own (pause in speech, Android single-phrase mode): keep listening
+      mic.base = mic.target.value.replace(/[ \t]+$/, '');
+      mic.doneValue = null;
+      try { startSession(); }
+      catch (e) { stopMic(); }
+    };
+    r.start();
+  }
 
   function stopMic() {
-    if (rec) { try { rec.stop(); } catch (e) {} }
-    rec = null;
-    if (recBtn) recBtn.classList.remove('on');
-    recTarget = null; recBtn = null;
+    mic.on = false;
+    const r = mic.rec;
+    mic.rec = null;
+    if (r) { try { r.stop(); } catch (e) {} }
+    if (mic.btn) mic.btn.classList.remove('on');
+    mic.target = null; mic.btn = null;
   }
 
   function toggleMic(target, btn) {
@@ -292,44 +358,21 @@
       target.focus();
       return;
     }
-    if (rec) {
-      const same = recTarget === target;
-      stopMic();
-      if (same) return;
+    if (mic.on && mic.target === target) { stopMic(); return; }
+    if (mic.on) {                  // already listening in another box: switch boxes
+      setTarget(target, btn);
+      toast('Now talking into this box', 1800);
+      return;
     }
-    const r = new SR();
-    r.lang = 'en-US';
-    r.continuous = true;
-    r.interimResults = true;
-
-    const base = target.value.replace(/\s+$/, '');
-    let finalText = '';
-
-    r.onresult = ev => {
-      let interim = '';
-      for (let i = ev.resultIndex; i < ev.results.length; i++) {
-        const txt = ev.results[i][0].transcript;
-        if (ev.results[i].isFinal) finalText += (finalText ? ' ' : '') + txt.trim();
-        else interim += txt;
-      }
-      let spoken = (finalText + (interim ? ' ' + interim.trim() : '')).trim();
-      if (spoken) spoken = spoken.charAt(0).toUpperCase() + spoken.slice(1);
-      target.value = base ? (spoken ? base + ' ' + spoken : base) : spoken;
-      target.dispatchEvent(new Event('input', { bubbles: true }));
-    };
-    r.onerror = ev => {
-      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-        toast('Microphone blocked. Allow mic access for this site in your browser settings.', 5000);
-      } else if (ev.error !== 'no-speech' && ev.error !== 'aborted') {
-        toast('Voice error: ' + ev.error);
-      }
-    };
-    r.onend = () => { if (rec === r) stopMic(); };
-
-    rec = r; recTarget = target; recBtn = btn;
-    btn.classList.add('on');
-    try { r.start(); toast('Listening… tap the mic again to stop', 2500); }
-    catch (e) { stopMic(); toast('Could not start the microphone'); }
+    mic.on = true;
+    setTarget(target, btn);
+    try {
+      startSession();
+      toast('Listening… tap the mic again to stop', 2500);
+    } catch (e) {
+      stopMic();
+      toast('Could not start the microphone. Try again.');
+    }
   }
 
   document.querySelectorAll('.mic[data-target]').forEach(btn => {
@@ -392,9 +435,8 @@
       wrap.appendChild(d);
     });
     $('photoHint').textContent = photos.length
-      ? `${photos.length} photo${photos.length > 1 ? 's' : ''} ready. Use "Send with Photos" to attach them.`
+      ? `${photos.length} photo${photos.length > 1 ? 's' : ''} will be attached when you send.`
       : 'Photos stay on this phone until you send.';
-    updateShareBtn();
   }
   ['camInput', 'fileInput'].forEach(id => {
     $(id).addEventListener('change', async e => {
@@ -407,26 +449,17 @@
   function subject() {
     return `${SUBJECT_PREFIX} - ${fmtDate($('reportDate').value || todayISO())}`;
   }
-  function line(label, v) { return v ? `${label}: ${v}\n` : ''; }
-
   function buildBody() {
     let b = '';
-    b += `POGO ONSITE INVOICE\n`;
+    b += `ONSITE POGO INVOICE\n`;
     b += `Date: ${fmtDate(val('reportDate'))}\n`;
     b += `Technician: ${val('techName')}\n\n`;
-
-    b += `--- CLIENT / JOB SITE ---\n`;
-    b += `${val('clientInfo') || '(none entered)'}
-`;
-    b += `\n`;
-
+    b += `--- CLIENT / JOB SITE ---\n${val('clientInfo') || '(none entered)'}\n\n`;
     b += `--- WORK PERFORMED ---\n${val('workDone') || '(none entered)'}\n\n`;
-
     b += `--- PHOTOS ---\n`;
     b += photos.length ? `${photos.length} attached\n` : 'None\n';
     return b;
   }
-
   function validate() {
     const missing = [];
     if (!val('techName')) missing.push('Technician');
@@ -436,41 +469,43 @@
     return confirm('Missing: ' + missing.join(', ') + '.\n\nSend anyway?');
   }
 
-  // ===== Send: mailto =====
-  $('emailBtn').addEventListener('click', () => {
-    stopMic();
-    if (!validate()) return;
-    const href = `mailto:${TO_EMAIL}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(buildBody())}`;
-    window.location.href = href;
-    if (photos.length) {
-      setTimeout(() => toast('Email links can\'t carry photos. Use "Send with Photos" or attach them in your mail app.', 6000), 600);
-    }
-  });
-
-  // ===== Send: share sheet with photos (attaches photos on most phones) =====
+  // ===== Send (one button) =====
+  // No photos  -> mailto: with To and Subject filled in.
+  // Photos     -> phone share sheet with the report + photos attached; pick your mail app.
   function photoFiles() {
     return photos.map(p => new File([p.blob], p.name, { type: 'image/jpeg' }));
   }
-  function canShareFiles() {
-    try {
-      if (!navigator.share || !navigator.canShare || !photos.length) return false;
-      return navigator.canShare({ files: photoFiles() });
-    } catch (e) { return false; }
+  function canShareFiles(files) {
+    try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files })); }
+    catch (e) { return false; }
   }
-  function updateShareBtn() {
-    $('shareBtn').classList.toggle('hidden', !canShareFiles());
+  function openMailto() {
+    window.location.href =
+      `mailto:${TO_EMAIL}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(buildBody())}`;
   }
-  $('shareBtn').addEventListener('click', async () => {
+
+  $('emailBtn').addEventListener('click', async () => {
     stopMic();
     if (!validate()) return;
-    const text = `To: ${TO_EMAIL}\nSubject: ${subject()}\n\n${buildBody()}`;
-    try {
-      await navigator.share({ title: subject(), text, files: photoFiles() });
-    } catch (e) {
-      if (e.name !== 'AbortError') toast('Sharing failed. Try "Email Onsite Report" and attach photos manually.', 5000);
+
+    if (!photos.length) { openMailto(); return; }
+
+    const files = photoFiles();
+    if (!canShareFiles(files)) {
+      openMailto();
+      toast('This browser can\'t attach photos. Please attach them in your mail app.', 6000);
       return;
     }
-    toast(`In Mail, make sure "To" is ${TO_EMAIL}`, 5000);
+    const text = `Send to: ${TO_EMAIL}\n\n${buildBody()}`;
+    try {
+      await navigator.share({ title: subject(), text, files });
+      toast(`Make sure the email is addressed to ${TO_EMAIL}`, 5000);
+    } catch (e) {
+      if (e.name !== 'AbortError') {
+        openMailto();
+        toast('Couldn\'t attach photos. Please attach them in your mail app.', 6000);
+      }
+    }
   });
 
   // ===== Init =====

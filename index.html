@@ -186,7 +186,7 @@
 <div class="actions">
   <div class="inner">
     <button type="button" class="btn primary" id="emailBtn">✉️ Email Onsite Report</button>
-    <div class="to">To: <span id="toAddr"></span> &middot; v9</div>
+    <div class="to">To: <span id="toAddr"></span> &middot; v10</div>
   </div>
 </div>
 
@@ -272,14 +272,13 @@
   });
 
   // ===== Voice dictation =====
-  // Only one mic is ever on. Each recording session is tied to its own box,
-  // so its words can only ever land in that box. When you switch boxes, the
-  // first session is fully stopped before the next one starts.
+  // One recording session is shared by both boxes. Tapping the other box's mic
+  // does NOT restart the microphone (phones often refuse a quick restart); it
+  // just sends everything said from that moment on into the new box.
+  // Tapping anything else stops the recording.
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const IS_ANDROID = /Android/i.test(navigator.userAgent);
-  let active = null;   // session that is listening
-  let ending = null;   // session that is shutting down
-  let queued = null;   // session waiting for "ending" to finish
+  const S = { rec: null, running: false, target: null, btn: null, base: '', cut: 0, text: '', empty: 0 };
 
   function joinText(base, spoken) {
     spoken = spoken.trim();
@@ -288,98 +287,77 @@
     return base + (/\n$/.test(base) ? '' : ' ') + spoken;
   }
 
-  function newRec(s) {
+  function aimAt(target, btn) {
+    if (S.btn) S.btn.classList.remove('on');
+    S.target = target;
+    S.btn = btn;
+    S.base = target.value.replace(/[ \t]+$/, '');
+    S.cut = S.text.length;            // words already heard belong to the previous box
+    btn.classList.add('on');
+  }
+
+  function startRec(fromTap) {
     const r = new SR();
     r.lang = 'en-US';
-    r.continuous = !IS_ANDROID;   // Android repeats words in continuous mode; restart instead
+    r.continuous = !IS_ANDROID;       // Android repeats words in continuous mode; restart instead
     r.interimResults = true;
-    s.rec = r;
-    s.base = s.target.value.replace(/[ \t]+$/, '');
-    s.heard = false;
+    S.rec = r;
+    S.text = ''; S.cut = 0;
+    if (S.target) S.base = S.target.value.replace(/[ \t]+$/, '');
+    let heard = false;
 
     r.onresult = ev => {
-      if (s.rec !== r || s.cut) return;
-      let spoken = '';
-      for (let i = 0; i < ev.results.length; i++) spoken += ' ' + ev.results[i][0].transcript.trim();
-      if (spoken.trim()) { s.heard = true; s.empty = 0; }
-      s.target.value = joinText(s.base, spoken);   // always this session's own box
+      if (S.rec !== r) return;
+      const parts = [];
+      for (let i = 0; i < ev.results.length; i++) parts.push(ev.results[i][0].transcript.trim());
+      S.text = parts.join(' ');
+      if (!S.target) return;
+      const mine = S.text.slice(S.cut);
+      if (mine.trim()) { heard = true; S.empty = 0; }
+      S.target.value = joinText(S.base, mine);
       save();
     };
     r.onerror = ev => {
+      if (S.rec !== r) return;
       if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-        s.blocked = true;
-        toast(s.fromTap
+        toast(fromTap
           ? 'Microphone blocked. Allow mic access for this site in your browser settings.'
-          : 'Tap the mic to keep talking.', 4000);
+          : 'Mic paused. Tap the mic to keep talking.', 4000);
+        turnOff();
       } else if (ev.error === 'audio-capture') {
-        s.blocked = true;
         toast('No microphone found.');
+        turnOff();
       }
     };
     r.onend = () => {
-      if (s.rec !== r) return;
-      s.running = false;
-      if (active === s && !s.blocked) {
-        // Ended by itself (pause, Android one-phrase mode): keep listening in the same box
-        if (!s.heard && ++s.empty > 6) { done(s); return; }
-        s.fromTap = false;
-        setTimeout(() => { if (active === s && !s.running) startRec(s, () => done(s)); }, 200);
-        return;
-      }
-      done(s);
-    };
-  }
-
-  function startRec(s, onFail) {
-    try { newRec(s); s.rec.start(); s.running = true; }
-    catch (e) { onFail(); }
-  }
-
-  function done(s) {
-    s.btn.classList.remove('on');
-    if (active === s) active = null;
-    if (ending === s) {
-      ending = null;
-      clearTimeout(s.killTimer);
-      const q = queued; queued = null;
-      if (q) begin(q);
-    }
-  }
-
-  function begin(s) {
-    active = s;
-    s.btn.classList.add('on');
-    startRec(s, () => {
-      // Phone may still be releasing the mic: one more try shortly
+      if (S.rec !== r) return;
+      S.running = false;
+      S.rec = null;
+      if (!S.target) return;                         // was stopped on purpose
+      // Ended by itself (pause in speech, Android one-phrase mode): keep going in the same box
+      if (!heard && ++S.empty > 6) { turnOff(); return; }
       setTimeout(() => {
-        if (active !== s) return;
-        startRec(s, () => { done(s); toast('Could not start the microphone. Try again.'); });
-      }, 400);
-    });
+        if (!S.target || S.running) return;
+        try { startRec(false); }
+        catch (e) { turnOff(); toast('Mic paused. Tap the mic to keep talking.'); }
+      }, 150);
+    };
+
+    r.start();
+    S.running = true;
   }
 
-  function stopActive() {
-    const s = active;
-    if (!s) return;
-    active = null;
-    s.btn.classList.remove('on');
-    if (!s.running) return;                 // between restarts: nothing to stop
-    ending = s;
-    try { s.rec.stop(); } catch (e) { s.cut = true; done(s); return; }
-    // Safety net if the phone never reports that it stopped
-    s.killTimer = setTimeout(() => {
-      if (ending !== s) return;
-      s.cut = true;
-      try { s.rec.abort(); } catch (e) {}
-      done(s);
-    }, 1500);
+  function turnOff() {
+    if (S.btn) S.btn.classList.remove('on');
+    S.target = null; S.btn = null;
   }
 
-  function cancelQueued() {
-    if (queued) { queued.btn.classList.remove('on'); queued = null; }
+  function stopMic() {
+    const wasOn = !!S.target;
+    turnOff();
+    if (S.rec && S.running) { try { S.rec.stop(); } catch (e) {} }
+    return wasOn;
   }
-
-  function stopMic() { cancelQueued(); stopActive(); }
 
   function micTapped(target, btn) {
     if (!SR) {
@@ -387,22 +365,26 @@
       target.focus();
       return;
     }
-    // Tapping the mic that is on turns it off
-    if ((active && active.btn === btn) || (queued && queued.btn === btn)) { stopMic(); return; }
+    if (S.target === target) { stopMic(); return; }   // same mic: turn off
 
-    // Turn off whatever else is on, then turn this one on
-    stopMic();
-    const s = { target, btn, empty: 0, fromTap: true };
-    btn.classList.add('on');
-    if (ending) queued = s;      // starts the moment the other box has finished
-    else begin(s);
-    toast('Listening… tap anywhere else to stop', 2500);
+    if (S.running) {                                   // already recording: just switch boxes
+      aimAt(target, btn);
+      return;
+    }
+    aimAt(target, btn);
+    try {
+      startRec(true);
+      toast('Listening… tap anywhere else to stop', 2500);
+    } catch (e) {
+      turnOff();
+      toast('Mic is still finishing. Tap the mic again.', 3000);
+    }
   }
 
-  // Tapping anything that is not a mic button turns the mic off
+  // Tapping anything that is not a mic button stops the recording
   document.addEventListener('click', e => {
-    if (!active && !queued) return;
-    if (e.target.closest && e.target.closest('.mic[data-target]')) return;   // mic buttons handle themselves
+    if (!S.target) return;
+    if (e.target.closest && e.target.closest('.mic[data-target]')) return;
     stopMic();
   }, true);
 
@@ -635,8 +617,7 @@
 
     if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({
-        files: [file],
-        text: `Send to: ${TO_EMAIL}\n\n${buildBody()}\nFull report with photos is in the attached PDF.`
+        files: [file]
       }).then(() => {
         toast(`Make sure the email is addressed to ${TO_EMAIL}`, 5000);
       }).catch(err => {

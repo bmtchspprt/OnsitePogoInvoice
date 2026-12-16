@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1b2530">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -185,7 +186,7 @@
 <div class="actions">
   <div class="inner">
     <button type="button" class="btn primary" id="emailBtn">✉️ Email Onsite Report</button>
-    <div class="to">To: <span id="toAddr"></span></div>
+    <div class="to">To: <span id="toAddr"></span> &middot; v9</div>
   </div>
 </div>
 
@@ -271,12 +272,14 @@
   });
 
   // ===== Voice dictation =====
-  // Each mic tap starts a fresh listening session for that box only.
-  // Tapping a different box's mic ends the first session (that box keeps its
-  // text) and starts a new one for the new box.
+  // Only one mic is ever on. Each recording session is tied to its own box,
+  // so its words can only ever land in that box. When you switch boxes, the
+  // first session is fully stopped before the next one starts.
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const IS_ANDROID = /Android/i.test(navigator.userAgent);
-  const mic = { on: false, rec: null, target: null, btn: null, base: '', emptyRestarts: 0 };
+  let active = null;   // session that is listening
+  let ending = null;   // session that is shutting down
+  let queued = null;   // session waiting for "ending" to finish
 
   function joinText(base, spoken) {
     spoken = spoken.trim();
@@ -285,97 +288,127 @@
     return base + (/\n$/.test(base) ? '' : ' ') + spoken;
   }
 
-  function killRec() {
-    const r = mic.rec;
-    mic.rec = null;
-    if (!r) return;
-    r.onresult = null; r.onerror = null; r.onend = null;   // ignore anything it says from now on
-    try { r.abort(); } catch (e) { try { r.stop(); } catch (e2) {} }
-  }
-
-  function startSession(fromTap) {
+  function newRec(s) {
     const r = new SR();
     r.lang = 'en-US';
     r.continuous = !IS_ANDROID;   // Android repeats words in continuous mode; restart instead
     r.interimResults = true;
-    mic.rec = r;
-    mic.base = mic.target.value.replace(/[ \t]+$/, '');
-    let heard = false;
+    s.rec = r;
+    s.base = s.target.value.replace(/[ \t]+$/, '');
+    s.heard = false;
 
     r.onresult = ev => {
-      if (mic.rec !== r || !mic.target) return;
+      if (s.rec !== r || s.cut) return;
       let spoken = '';
       for (let i = 0; i < ev.results.length; i++) spoken += ' ' + ev.results[i][0].transcript.trim();
-      if (spoken.trim()) { heard = true; mic.emptyRestarts = 0; }
-      mic.target.value = joinText(mic.base, spoken);
+      if (spoken.trim()) { s.heard = true; s.empty = 0; }
+      s.target.value = joinText(s.base, spoken);   // always this session's own box
       save();
     };
     r.onerror = ev => {
-      if (mic.rec !== r) return;
       if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-        toast(fromTap
+        s.blocked = true;
+        toast(s.fromTap
           ? 'Microphone blocked. Allow mic access for this site in your browser settings.'
           : 'Tap the mic to keep talking.', 4000);
-        stopMic();
       } else if (ev.error === 'audio-capture') {
+        s.blocked = true;
         toast('No microphone found.');
-        stopMic();
       }
     };
     r.onend = () => {
-      if (mic.rec !== r || !mic.on) return;
-      mic.rec = null;
-      // Session ended on its own (pause, Android one-phrase mode): keep listening in the same box
-      if (!heard && ++mic.emptyRestarts > 6) { stopMic(); return; }
-      setTimeout(() => {
-        if (!mic.on || mic.rec) return;
-        try { startSession(false); } catch (e) { stopMic(); }
-      }, 250);
+      if (s.rec !== r) return;
+      s.running = false;
+      if (active === s && !s.blocked) {
+        // Ended by itself (pause, Android one-phrase mode): keep listening in the same box
+        if (!s.heard && ++s.empty > 6) { done(s); return; }
+        s.fromTap = false;
+        setTimeout(() => { if (active === s && !s.running) startRec(s, () => done(s)); }, 200);
+        return;
+      }
+      done(s);
     };
-    r.start();
   }
 
-  function stopMic() {
-    mic.on = false;
-    killRec();
-    if (mic.btn) mic.btn.classList.remove('on');
-    mic.target = null; mic.btn = null;
+  function startRec(s, onFail) {
+    try { newRec(s); s.rec.start(); s.running = true; }
+    catch (e) { onFail(); }
   }
 
-  function toggleMic(target, btn) {
+  function done(s) {
+    s.btn.classList.remove('on');
+    if (active === s) active = null;
+    if (ending === s) {
+      ending = null;
+      clearTimeout(s.killTimer);
+      const q = queued; queued = null;
+      if (q) begin(q);
+    }
+  }
+
+  function begin(s) {
+    active = s;
+    s.btn.classList.add('on');
+    startRec(s, () => {
+      // Phone may still be releasing the mic: one more try shortly
+      setTimeout(() => {
+        if (active !== s) return;
+        startRec(s, () => { done(s); toast('Could not start the microphone. Try again.'); });
+      }, 400);
+    });
+  }
+
+  function stopActive() {
+    const s = active;
+    if (!s) return;
+    active = null;
+    s.btn.classList.remove('on');
+    if (!s.running) return;                 // between restarts: nothing to stop
+    ending = s;
+    try { s.rec.stop(); } catch (e) { s.cut = true; done(s); return; }
+    // Safety net if the phone never reports that it stopped
+    s.killTimer = setTimeout(() => {
+      if (ending !== s) return;
+      s.cut = true;
+      try { s.rec.abort(); } catch (e) {}
+      done(s);
+    }, 1500);
+  }
+
+  function cancelQueued() {
+    if (queued) { queued.btn.classList.remove('on'); queued = null; }
+  }
+
+  function stopMic() { cancelQueued(); stopActive(); }
+
+  function micTapped(target, btn) {
     if (!SR) {
       toast('Voice isn\'t supported in this browser. Use the 🎤 on your phone keyboard instead.', 5000);
       target.focus();
       return;
     }
-    if (mic.on && mic.target === target) { stopMic(); return; }
+    // Tapping the mic that is on turns it off
+    if ((active && active.btn === btn) || (queued && queued.btn === btn)) { stopMic(); return; }
 
-    killRec();                                   // finish any other box; it keeps its text
-    if (mic.btn) mic.btn.classList.remove('on');
-    mic.on = true; mic.target = target; mic.btn = btn; mic.emptyRestarts = 0;
+    // Turn off whatever else is on, then turn this one on
+    stopMic();
+    const s = { target, btn, empty: 0, fromTap: true };
     btn.classList.add('on');
-    try {
-      startSession(true);
-      toast('Listening… tap the mic again to stop', 2500);
-    } catch (e) {
-      // The previous session may still be shutting down: try once more shortly
-      setTimeout(() => {
-        if (!mic.on || mic.target !== target || mic.rec) return;
-        try { startSession(true); }
-        catch (e2) { stopMic(); toast('Could not start the microphone. Try again.'); }
-      }, 400);
-    }
+    if (ending) queued = s;      // starts the moment the other box has finished
+    else begin(s);
+    toast('Listening… tap anywhere else to stop', 2500);
   }
 
-  // Any tap anywhere except the active mic button stops listening.
-  // (Tapping another box's mic stops this one, then starts that one.)
+  // Tapping anything that is not a mic button turns the mic off
   document.addEventListener('click', e => {
-    if (mic.on && mic.btn && !mic.btn.contains(e.target)) stopMic();
+    if (!active && !queued) return;
+    if (e.target.closest && e.target.closest('.mic[data-target]')) return;   // mic buttons handle themselves
+    stopMic();
   }, true);
 
   document.querySelectorAll('.mic[data-target]').forEach(btn => {
     btn.innerHTML = MIC_ICON;
-    btn.addEventListener('click', () => toggleMic($(btn.dataset.target), btn));
+    btn.addEventListener('click', () => micTapped($(btn.dataset.target), btn));
   });
 
   // ===== Photos =====
@@ -558,7 +591,7 @@
   }
 
   // ===== Send (one button) =====
-  // No photos -> email opens addressed to Dave with subject and full report.
+  // No photos -> email opens addressed to Dave (blank subject) with the full report.
   // Photos    -> report + photos are built into one PDF and handed to the phone's
   //              share menu (pick your mail app). If sharing isn't possible, the PDF
   //              is saved and the addressed email opens so it can be attached.

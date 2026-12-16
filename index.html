@@ -186,7 +186,7 @@
 <div class="actions">
   <div class="inner">
     <button type="button" class="btn primary" id="emailBtn">✉️ Email Onsite Report</button>
-    <div class="to">To: <span id="toAddr"></span> &middot; v10</div>
+    <div class="to">To: <span id="toAddr"></span> &middot; v11</div>
   </div>
 </div>
 
@@ -617,7 +617,11 @@
 
     if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({
-        files: [file]
+        files: [file],
+        // The phone uses the first line of this text as the email subject.
+        // An invisible first line (zero-width space) keeps the subject blank,
+        // and the report follows in the body.
+        text: '\u200B\n\n' + buildBody() + '\nFull report with photos is in the attached PDF.\n'
       }).then(() => {
         toast(`Make sure the email is addressed to ${TO_EMAIL}`, 5000);
       }).catch(err => {

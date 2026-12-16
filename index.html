@@ -1,166 +1,482 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BINMASTER | ORD Delta - Order & Customer</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <style>
-        .drop-zone { border: 2px dashed #cbd5e1; transition: all 0.3s ease; }
-        .drop-zone.dragover { border-color: #be123c; background-color: #fff1f2; }
-        .binmaster-red { background-color: #be123c; }
-        .binmaster-red:hover { background-color: #9f1239; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b2530">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pogo Invoice">
+<title>Onsite Pogo Invoice</title>
+<style>
+  :root{
+    --cyan:#0ac0dd; --lime:#96c93d; --green:#007940;
+    --ink:#1b2530; --text:#1f2a33; --muted:#6b7780;
+    --bg:#f2f5f7; --card:#ffffff; --line:#d8dee3; --danger:#c0392b;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.4;
+    padding-bottom:calc(150px + env(safe-area-inset-bottom));
+  }
+  header{
+    background:var(--ink);color:#fff;
+    padding:calc(14px + env(safe-area-inset-top)) 16px 14px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.25);
+  }
+  header .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  header svg{height:38px;width:auto;flex:none}
+  header .title{font-size:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--lime);white-space:nowrap}
+  header button{
+    background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;
+    border-radius:10px;padding:8px 12px;font-size:14px;flex:none;
+  }
+  main{max-width:640px;margin:0 auto;padding:14px}
+  .card{
+    background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:14px;
+    box-shadow:0 1px 3px rgba(0,0,0,.06);border-top:4px solid var(--cyan);
+  }
+  .card.g{border-top-color:var(--lime)}
+  .card.d{border-top-color:var(--green)}
+  h2{margin:0 0 12px;font-size:17px;display:flex;align-items:center;gap:8px}
+  h2 .num{
+    background:var(--ink);color:#fff;border-radius:50%;width:24px;height:24px;
+    display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none;
+  }
+  label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10px 0 4px}
+  label .req{color:var(--danger)}
+  input[type=text],input[type=tel],input[type=email],input[type=date],input[type=time],input[type=number],textarea{
+    width:100%;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:10px;
+    background:#fbfcfd;color:var(--text);font-family:inherit;-webkit-appearance:none;appearance:none;
+  }
+  input:focus,textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(10,192,221,.18);background:#fff}
+  textarea{min-height:220px;resize:vertical}
+  .row{display:flex;gap:10px}
+  .row > div{flex:1;min-width:0}
+  .with-mic{position:relative}
+  .with-mic textarea{padding-right:58px}
+  .mic{
+    width:46px;height:46px;border-radius:50%;border:none;background:var(--ink);color:#fff;
+    display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:pointer;
+  }
+  .with-mic .mic{position:absolute;right:8px;top:8px}
+  .mic svg{width:22px;height:22px}
+  .mic.on{background:var(--danger);animation:pulse 1.2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(192,57,43,.55)}70%{box-shadow:0 0 0 12px rgba(192,57,43,0)}100%{box-shadow:0 0 0 0 rgba(192,57,43,0)}}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
+  .check{display:flex;align-items:center;gap:10px;margin:6px 0 2px;font-weight:600;font-size:15px;color:var(--text)}
+  .check input{width:22px;height:22px;accent-color:var(--green)}
+  .total{
+    margin-top:12px;padding:12px;border-radius:10px;background:#eef9fc;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .total span{font-weight:700}
+  .total input{width:110px;text-align:right;font-weight:700}
+  .part{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .part .qty{width:68px;flex:none;text-align:center}
+  .part .desc{flex:1;min-width:0}
+  .part .mic{width:40px;height:40px}
+  .part .mic svg{width:18px;height:18px}
+  .x{
+    width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:#fff;
+    color:var(--danger);font-size:22px;line-height:1;flex:none;cursor:pointer;
+  }
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+    font-size:16px;font-weight:700;padding:14px;border-radius:12px;border:none;cursor:pointer;
+  }
+  .btn.add{background:#eef4e2;color:#3f6312;border:1px dashed var(--lime)}
+  .btn.primary{background:var(--green);color:#fff}
+  .btn.secondary{background:#fff;color:var(--ink);border:2px solid var(--ink)}
+  .photo-btns{display:flex;gap:10px}
+  .photo-btns label.btn{margin:0;color:#fff;background:var(--cyan);font-size:15px}
+  .photo-btns label.btn.alt{background:#fff;color:#0789a0;border:2px solid var(--cyan)}
+  .photo-btns input{display:none}
+  .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .photos .ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#e5eaee}
+  .photos img{width:100%;height:100%;object-fit:cover;display:block}
+  .photos .ph button{
+    position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;
+    border:none;background:rgba(0,0,0,.65);color:#fff;font-size:18px;line-height:1;
+  }
+  .photos .ph .n{position:absolute;left:6px;bottom:4px;color:#fff;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000}
+  .actions{
+    position:fixed;left:0;right:0;bottom:0;z-index:10;background:rgba(255,255,255,.97);
+    border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    backdrop-filter:blur(6px);
+  }
+  .actions .inner{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+  .actions .to{font-size:12px;color:var(--muted);text-align:center}
+  .toast{
+    position:fixed;left:50%;bottom:calc(160px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;max-width:90vw;
+    opacity:0;pointer-events:none;transition:all .25s;z-index:20;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .hidden{display:none!important}
+</style>
 </head>
-<body class="bg-gray-100 font-sans text-gray-900">
+<body>
 
-    <header class="bg-white p-4 shadow-sm border-b-2 border-black">
-        <div class="max-w-7xl mx-auto flex items-baseline gap-4">
-            <h1 class="text-3xl font-black italic tracking-tighter text-red-700">BINMASTER</h1>
-            <div class="flex flex-col">
-                <span class="text-xl font-bold uppercase">ORD Delta Tool</span>
-                <span class="text-[10px] tracking-widest text-gray-400 uppercase font-bold">New Orders & Customer Mapping</span>
-            </div>
-        </div>
-    </header>
+<header>
+  <div class="brand">
+    <!-- PoGo logo (reverse) -->
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 346.15 97.82" aria-label="PoGo"><path d="M522.31,267c-.45,0-1.52.08-1.52.08s-2.67,1.28-4.84,2.23a66.43,66.43,0,0,0-8.16,4.15c.11,3.1,1.56,4.82,5.83,4.5,2.38-.18,4.58-1.94,5.87-7,.35-1.34,2.18-3.33,2.82-4" transform="translate(-232.14 -240.18)" style="fill:#0ac0dd"/><path d="M510.91,240.18c27.86,0,48.93,21.16,48.95,48.21,0,27.86-21,49.59-48.88,49.61S462.05,316.31,462,288.46C462,261.41,483.06,240.2,510.91,240.18Zm.06,81.56c17.06,0,30.77-14.41,30.76-33.33,0-18.13-13.75-32-30.81-32s-30.77,13.88-30.76,32C480.17,307.37,493.91,321.75,511,321.74Z" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M503.71,324.9s1.71-36.38,33-37.66c0,0-22.68,11.65-21.28,37.69,0,0-4.54-1.24-11.69,0" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M488.17,319.81s4.62-41.07,41.88-42.6c0,0-27.86,8.1-31.66,48.8,0,0-1.13-7.64-9.66-6.2" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M472.72,308.58s2.75-20.66,24.12-35.13c6.26-4.24,15.7-8.09,25.49-6.48a49.75,49.75,0,0,0-18.48,10.23c-8.8,7.66-17.15,21.07-19.58,41.65,0,0-6.06-8.17-11.55-10.27" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M344.45,240.18c27.86,0,48.91,21.19,48.91,48.24,0,27.86-21.05,49.58-48.91,49.58s-48.91-21.72-48.91-49.58C295.54,261.37,316.6,240.18,344.45,240.18Zm0,81.56c17.06,0,30.79-14.39,30.79-33.32,0-18.12-13.73-32-30.79-32s-30.78,13.86-30.78,32C313.67,307.35,327.39,321.74,344.45,321.74Z" transform="translate(-232.14 -240.18)" style="fill:#0ac0dd"/><path d="M240.81,256.57h-8.67V241.78h43.32c17.72,0,30.12,12.39,30.12,30.78s-12.4,31.19-30.12,31.19H258.27V336.4H240.81Zm31.45,32.25c9.86,0,15.46-6.39,15.46-16.26s-5.6-16-15.19-16H258.27v32.25Z" transform="translate(-232.14 -240.18)" style="fill:#fff"/><path d="M448.49,303.45h14.44c-5,11-15.46,18.29-27.59,18.29-17.06,0-30.78-14.39-30.78-33.32,0-18.12,13.72-32,30.78-32a30.17,30.17,0,0,1,22.77,10.27c5.62-9.07,6-10.07,9.42-15a49.28,49.28,0,0,0-32.19-11.51c-27.85,0-48.91,21.19-48.91,48.24,0,27.86,21.06,49.58,48.91,49.58s48.78-21.6,48.91-49.33H448.49Z" transform="translate(-232.14 -240.18)" style="fill:#007940"/><path d="M569,241.37a9.45,9.45,0,1,1-9.18,9.44A9.33,9.33,0,0,1,569,241.37Zm0,17.5a8.06,8.06,0,1,0-7.64-8.06A7.8,7.8,0,0,0,569,258.87ZM565.91,247H565v-1.22h4.55a2.87,2.87,0,0,1,3,3,2.65,2.65,0,0,1-1.9,2.68v0a1.14,1.14,0,0,1,.52.55l1.17,2.34a.69.69,0,0,0,.7.34h.26v1.17h-.75c-.75,0-1.09-.08-1.46-.78l-1.4-2.76a.87.87,0,0,0-.94-.57h-1.4v4.11h-1.46Zm3.36,3.67a1.71,1.71,0,0,0,1.79-1.88,1.65,1.65,0,0,0-1.79-1.79h-1.9v3.67Z" transform="translate(-232.14 -240.18)" style="fill:#fff"/></svg>
+    <div class="title">Onsite Invoice</div>
+  </div>
+  <button type="button" id="newBtn">New</button>
+</header>
 
-    <main class="max-w-4xl mx-auto p-6 space-y-6">
-        
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div class="bg-white rounded shadow-sm overflow-hidden border border-gray-200">
-                <div class="bg-black text-white px-4 py-2 flex items-center gap-2">
-                    <span class="bg-red-600 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold">1</span>
-                    <span class="text-[10px] font-bold uppercase tracking-wider">Baseline File (Older)</span>
-                </div>
-                <div id="drop-baseline" class="drop-zone m-4 p-8 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer">
-                    <svg class="w-8 h-8 text-yellow-400 mb-2" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"></path></svg>
-                    <p id="name-baseline" class="text-[10px] text-gray-400 font-bold uppercase">Drag Baseline Here</p>
-                    <input type="file" id="file-baseline" class="hidden" accept=".xlsx, .xls, .csv">
-                </div>
-            </div>
+<main>
 
-            <div class="bg-white rounded shadow-sm overflow-hidden border border-gray-200">
-                <div class="bg-black text-white px-4 py-2 flex items-center gap-2">
-                    <span class="bg-red-600 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold">2</span>
-                    <span class="text-[10px] font-bold uppercase tracking-wider">Current File (Newer)</span>
-                </div>
-                <div id="drop-current" class="drop-zone m-4 p-8 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer">
-                    <svg class="w-8 h-8 text-yellow-400 mb-2" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"></path></svg>
-                    <p id="name-current" class="text-[10px] text-gray-400 font-bold uppercase">Drag Current Here</p>
-                    <input type="file" id="file-current" class="hidden" accept=".xlsx, .xls, .csv">
-                </div>
-            </div>
-        </div>
+  <!-- 1. Visit -->
+  <section class="card">
+    <h2><span class="num">1</span> Visit</h2>
+    <div class="row">
+      <div>
+        <label for="reportDate">Date <span class="req">*</span></label>
+        <input type="date" id="reportDate" data-save>
+      </div>
+      <div>
+        <label for="techName">Technician <span class="req">*</span></label>
+        <input type="text" id="techName" data-save autocomplete="name" placeholder="Your name">
+      </div>
+    </div>
+  </section>
 
-        <button id="process-btn" class="binmaster-red text-white px-10 py-4 rounded font-bold uppercase text-xs w-full shadow-md transition-all active:scale-[0.98]">
-            Identify New Orders & Customers
-        </button>
+  <!-- 2. Client -->
+  <section class="card">
+    <h2><span class="num">2</span> Client / Job Site</h2>
+    <div class="hint" style="margin:-4px 0 10px">Include the company, contact person, email, and site location.</div>
+    <div class="with-mic">
+      <textarea id="clientInfo" data-save style="min-height:140px" placeholder="Company…&#10;Contact…&#10;Email…&#10;Site location…&#10;(tap the mic to talk)"></textarea>
+      <button type="button" class="mic" data-target="clientInfo" aria-label="Dictate client information"></button>
+    </div>
+  </section>
 
-        <div id="results" class="hidden animate-in fade-in duration-500">
-            <div class="bg-white border border-gray-200 rounded shadow-sm overflow-hidden">
-                <div class="bg-gray-50 border-b px-6 py-3 flex justify-between items-center">
-                    <h3 class="text-xs font-black uppercase tracking-widest text-gray-600">Delta Report</h3>
-                    <span id="summary-count" class="text-[10px] font-bold bg-red-100 text-red-700 px-2 py-1 rounded-full uppercase"></span>
-                </div>
-                <table class="min-w-full text-left">
-                    <thead class="bg-white border-b uppercase text-[10px] font-bold text-gray-400">
-                        <tr>
-                            <th class="px-6 py-3">Order Number</th>
-                            <th class="px-6 py-3 border-l">Customer</th>
-                        </tr>
-                    </thead>
-                    <tbody id="report-output" class="text-sm font-medium"></tbody>
-                </table>
-            </div>
-        </div>
-    </main>
+  <!-- 4. Work -->
+  <section class="card g">
+    <h2><span class="num">3</span> Work Performed</h2>
+    <div class="hint" style="margin:-4px 0 10px">Note the repairs you made, the time spent, and the parts used.</div>
+    <div class="with-mic">
+      <textarea id="workDone" data-save placeholder="Repairs made…&#10;Time spent…&#10;Parts used…&#10;(tap the mic to talk)"></textarea>
+      <button type="button" class="mic" data-target="workDone" aria-label="Dictate work performed"></button>
+    </div>
+  </section>
 
-    <script>
-        let dataStore = { baseline: null, current: null };
+  <!-- 7. Photos -->
+  <section class="card d">
+    <h2><span class="num">4</span> Photos</h2>
+    <div class="photo-btns">
+      <label class="btn">📷 Take Photo<input type="file" id="camInput" accept="image/*" capture="environment"></label>
+      <label class="btn alt">🖼 Choose<input type="file" id="fileInput" accept="image/*" multiple></label>
+    </div>
+    <div class="photos" id="photos"></div>
+    <div class="hint" id="photoHint">Photos stay on this phone until you send.</div>
+  </section>
 
-        function setupDropZone(zoneId, inputId, key) {
-            const zone = document.getElementById(zoneId);
-            const input = document.getElementById(inputId);
-            const nameDisp = document.getElementById(`name-${key}`);
+</main>
 
-            zone.onclick = () => input.click();
-            zone.ondragover = (e) => { e.preventDefault(); zone.classList.add('dragover'); };
-            zone.ondragleave = () => zone.classList.remove('dragover');
-            zone.ondrop = (e) => {
-                e.preventDefault();
-                zone.classList.remove('dragover');
-                handleFile(e.dataTransfer.files[0], key, nameDisp);
-            };
-            input.onchange = (e) => handleFile(e.target.files[0], key, nameDisp);
-        }
+<div class="actions">
+  <div class="inner">
+    <button type="button" class="btn primary" id="emailBtn">✉️ Email Onsite Report</button>
+    <button type="button" class="btn secondary hidden" id="shareBtn">📎 Send with Photos</button>
+    <div class="to">To: <span id="toAddr"></span></div>
+  </div>
+</div>
 
-        async function handleFile(file, key, display) {
-            if (!file) return;
-            display.innerText = file.name;
-            display.classList.remove('text-gray-400');
-            display.classList.add('text-blue-600');
-            const data = await file.arrayBuffer();
-            const workbook = XLSX.read(data);
-            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-            dataStore[key] = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
-        }
+<div class="toast" id="toast"></div>
 
-        setupDropZone('drop-baseline', 'file-baseline', 'baseline');
-        setupDropZone('drop-current', 'file-current', 'current');
+<script>
+(() => {
+  'use strict';
 
-        document.getElementById('process-btn').onclick = () => {
-            if (!dataStore.baseline || !dataStore.current) {
-                alert("Please upload both files.");
-                return;
-            }
+  // ===== Settings =====
+  const TO_EMAIL = 'dave.zelnio@binmaster.com';
+  const SUBJECT_PREFIX = 'PoGo Onsite Invoice';
+  const STORE_KEY = 'pogoInvoiceDraft_v1';
+  const TECH_KEY  = 'pogoInvoiceTech_v1';
+  const MAX_PHOTO_PX = 1600;
 
-            const baselineRows = dataStore.baseline;
-            const currentRows = dataStore.current;
-            const header = currentRows[0];
-            
-            const orderColIndex = header.findIndex(h => String(h).toLowerCase().includes('order'));
-            const customerColIndex = header.findIndex(h => String(h).toLowerCase().includes('customer'));
-            
-            if (orderColIndex === -1 || customerColIndex === -1) {
-                alert(`Missing Columns: ${orderColIndex === -1 ? '[Order] ' : ''}${customerColIndex === -1 ? '[Customer]' : ''}`);
-                return;
-            }
+  const $ = id => document.getElementById(id);
+  const MIC_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>';
 
-            const baselineSet = new Set(baselineRows.slice(1).map(row => String(row[orderColIndex]).trim()));
-            
-            let outputRowsHtml = "";
-            let count = 0;
+  $('toAddr').textContent = TO_EMAIL;
 
-            for (let i = 1; i < currentRows.length; i++) {
-                const orderId = String(currentRows[i][orderColIndex] || "").trim();
-                const customerName = String(currentRows[i][customerColIndex] || "").trim();
+  // ===== Toast =====
+  let toastTimer;
+  function toast(msg, ms = 3500) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+  }
 
-                if (orderId && !baselineSet.has(orderId)) {
-                    count++;
-                    outputRowsHtml += `
-                        <tr class="border-b hover:bg-gray-50 transition-colors">
-                            <td class="px-6 py-3 font-mono text-blue-600">${orderId}</td>
-                            <td class="px-6 py-3 border-l text-gray-700">${customerName}</td>
-                        </tr>`;
-                }
-            }
+  // ===== Helpers =====
+  function todayISO() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function fmtDate(iso) {
+    if (!iso) return '';
+    const [y, m, d] = iso.split('-');
+    return `${m}/${d}/${y}`;
+  }
+  const val = id => ($(id).value || '').trim();
 
-            const resultsDiv = document.getElementById('results');
-            const output = document.getElementById('report-output');
-            const summary = document.getElementById('summary-count');
-            
-            if (count > 0) {
-                output.innerHTML = outputRowsHtml;
-                summary.innerText = `${count} New Orders Found`;
-            } else {
-                output.innerHTML = `<tr><td colspan="2" class="px-6 py-8 text-center text-gray-400 italic">No new entries found.</td></tr>`;
-                summary.innerText = "0 New Orders";
-            }
+  // ===== Save / restore draft (text only; photos stay in memory) =====
+  function save() {
+    const data = {};
+    document.querySelectorAll('[data-save]').forEach(el => {
+      data[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+    });
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(data));
+      if (data.techName) localStorage.setItem(TECH_KEY, data.techName);
+    } catch (e) { /* storage unavailable */ }
+  }
+  function restore() {
+    let data = null;
+    try { data = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) {}
+    if (data) {
+      document.querySelectorAll('[data-save]').forEach(el => {
+        if (!(el.id in data)) return;
+        if (el.type === 'checkbox') el.checked = !!data[el.id];
+        else el.value = data[el.id];
+      });
+    }
+    if (!$('reportDate').value) $('reportDate').value = todayISO();
+    if (!$('techName').value) {
+      try { $('techName').value = localStorage.getItem(TECH_KEY) || ''; } catch (e) {}
+    }
+  }
+  document.addEventListener('input', e => { if (e.target.matches('[data-save]')) save(); });
+  document.addEventListener('change', e => { if (e.target.matches('[data-save]')) save(); });
 
-            resultsDiv.classList.remove('hidden');
-            resultsDiv.scrollIntoView({ behavior: 'smooth' });
-        };
-    </script>
+  $('newBtn').addEventListener('click', () => {
+    if (!confirm('Start a new report? This clears the current form and photos.')) return;
+    stopMic();
+    const tech = val('techName');
+    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+    document.querySelectorAll('[data-save]').forEach(el => {
+      if (el.type === 'checkbox') el.checked = false; else el.value = '';
+    });
+    $('techName').value = tech;
+    $('reportDate').value = todayISO();
+    photos.forEach(p => URL.revokeObjectURL(p.url));
+    photos = [];
+    renderPhotos(); save();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    toast('New report started');
+  });
+
+  // ===== Voice dictation =====
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, recTarget = null, recBtn = null;
+
+  function stopMic() {
+    if (rec) { try { rec.stop(); } catch (e) {} }
+    rec = null;
+    if (recBtn) recBtn.classList.remove('on');
+    recTarget = null; recBtn = null;
+  }
+
+  function toggleMic(target, btn) {
+    if (!SR) {
+      toast('Voice isn\'t supported in this browser. Use the 🎤 on your phone keyboard instead.', 5000);
+      target.focus();
+      return;
+    }
+    if (rec) {
+      const same = recTarget === target;
+      stopMic();
+      if (same) return;
+    }
+    const r = new SR();
+    r.lang = 'en-US';
+    r.continuous = true;
+    r.interimResults = true;
+
+    const base = target.value.replace(/\s+$/, '');
+    let finalText = '';
+
+    r.onresult = ev => {
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const txt = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) finalText += (finalText ? ' ' : '') + txt.trim();
+        else interim += txt;
+      }
+      let spoken = (finalText + (interim ? ' ' + interim.trim() : '')).trim();
+      if (spoken) spoken = spoken.charAt(0).toUpperCase() + spoken.slice(1);
+      target.value = base ? (spoken ? base + ' ' + spoken : base) : spoken;
+      target.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    r.onerror = ev => {
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+        toast('Microphone blocked. Allow mic access for this site in your browser settings.', 5000);
+      } else if (ev.error !== 'no-speech' && ev.error !== 'aborted') {
+        toast('Voice error: ' + ev.error);
+      }
+    };
+    r.onend = () => { if (rec === r) stopMic(); };
+
+    rec = r; recTarget = target; recBtn = btn;
+    btn.classList.add('on');
+    try { r.start(); toast('Listening… tap the mic again to stop', 2500); }
+    catch (e) { stopMic(); toast('Could not start the microphone'); }
+  }
+
+  document.querySelectorAll('.mic[data-target]').forEach(btn => {
+    btn.innerHTML = MIC_ICON;
+    btn.addEventListener('click', () => toggleMic($(btn.dataset.target), btn));
+  });
+
+  // ===== Photos =====
+  let photos = []; // { name, blob, url }
+  let photoCount = 0;
+
+  function loadImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('load')); };
+      img.src = url;
+    });
+  }
+  async function shrink(file) {
+    try {
+      const img = await loadImage(file);
+      const scale = Math.min(1, MAX_PHOTO_PX / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.82));
+      return blob || file;
+    } catch (e) { return file; }
+  }
+  async function addFiles(fileList) {
+    const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+    if (!files.length) return;
+    toast('Adding photo' + (files.length > 1 ? 's' : '') + '…', 1500);
+    for (const f of files) {
+      const blob = await shrink(f);
+      photoCount++;
+      const stamp = ($('reportDate').value || todayISO()).replace(/-/g, '');
+      photos.push({ name: `pogo-${stamp}-${photoCount}.jpg`, blob, url: URL.createObjectURL(blob) });
+    }
+    renderPhotos();
+  }
+  function renderPhotos() {
+    const wrap = $('photos');
+    wrap.innerHTML = '';
+    photos.forEach((p, i) => {
+      const d = document.createElement('div');
+      d.className = 'ph';
+      d.innerHTML = `<img src="${p.url}" alt="Photo ${i + 1}"><span class="n">${i + 1}</span>`;
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = '×'; b.setAttribute('aria-label', 'Remove photo ' + (i + 1));
+      b.addEventListener('click', () => {
+        URL.revokeObjectURL(p.url);
+        photos.splice(i, 1);
+        renderPhotos();
+      });
+      d.appendChild(b);
+      wrap.appendChild(d);
+    });
+    $('photoHint').textContent = photos.length
+      ? `${photos.length} photo${photos.length > 1 ? 's' : ''} ready. Use "Send with Photos" to attach them.`
+      : 'Photos stay on this phone until you send.';
+    updateShareBtn();
+  }
+  ['camInput', 'fileInput'].forEach(id => {
+    $(id).addEventListener('change', async e => {
+      await addFiles(e.target.files);
+      e.target.value = '';
+    });
+  });
+
+  // ===== Build report =====
+  function subject() {
+    return `${SUBJECT_PREFIX} - ${fmtDate($('reportDate').value || todayISO())}`;
+  }
+  function line(label, v) { return v ? `${label}: ${v}\n` : ''; }
+
+  function buildBody() {
+    let b = '';
+    b += `POGO ONSITE INVOICE\n`;
+    b += `Date: ${fmtDate(val('reportDate'))}\n`;
+    b += `Technician: ${val('techName')}\n\n`;
+
+    b += `--- CLIENT / JOB SITE ---\n`;
+    b += `${val('clientInfo') || '(none entered)'}
+`;
+    b += `\n`;
+
+    b += `--- WORK PERFORMED ---\n${val('workDone') || '(none entered)'}\n\n`;
+
+    b += `--- PHOTOS ---\n`;
+    b += photos.length ? `${photos.length} attached\n` : 'None\n';
+    return b;
+  }
+
+  function validate() {
+    const missing = [];
+    if (!val('techName')) missing.push('Technician');
+    if (!val('clientInfo')) missing.push('Client / job site');
+    if (!val('workDone')) missing.push('Work performed');
+    if (!missing.length) return true;
+    return confirm('Missing: ' + missing.join(', ') + '.\n\nSend anyway?');
+  }
+
+  // ===== Send: mailto =====
+  $('emailBtn').addEventListener('click', () => {
+    stopMic();
+    if (!validate()) return;
+    const href = `mailto:${TO_EMAIL}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(buildBody())}`;
+    window.location.href = href;
+    if (photos.length) {
+      setTimeout(() => toast('Email links can\'t carry photos. Use "Send with Photos" or attach them in your mail app.', 6000), 600);
+    }
+  });
+
+  // ===== Send: share sheet with photos (attaches photos on most phones) =====
+  function photoFiles() {
+    return photos.map(p => new File([p.blob], p.name, { type: 'image/jpeg' }));
+  }
+  function canShareFiles() {
+    try {
+      if (!navigator.share || !navigator.canShare || !photos.length) return false;
+      return navigator.canShare({ files: photoFiles() });
+    } catch (e) { return false; }
+  }
+  function updateShareBtn() {
+    $('shareBtn').classList.toggle('hidden', !canShareFiles());
+  }
+  $('shareBtn').addEventListener('click', async () => {
+    stopMic();
+    if (!validate()) return;
+    const text = `To: ${TO_EMAIL}\nSubject: ${subject()}\n\n${buildBody()}`;
+    try {
+      await navigator.share({ title: subject(), text, files: photoFiles() });
+    } catch (e) {
+      if (e.name !== 'AbortError') toast('Sharing failed. Try "Email Onsite Report" and attach photos manually.', 5000);
+      return;
+    }
+    toast(`In Mail, make sure "To" is ${TO_EMAIL}`, 5000);
+  });
+
+  // ===== Init =====
+  restore();
+  renderPhotos();
+})();
+</script>
 </body>
 </html>

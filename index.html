@@ -8,6 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pogo Invoice">
 <title>Onsite Pogo Invoice</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
   :root{
     --cyan:#0ac0dd; --lime:#96c93d; --green:#007940;
@@ -125,7 +126,7 @@
 <header>
   <div class="brand">
     <!-- PoGo logo (reverse) -->
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 346.15 97.82" aria-label="PoGo"><path d="M522.31,267c-.45,0-1.52.08-1.52.08s-2.67,1.28-4.84,2.23a66.43,66.43,0,0,0-8.16,4.15c.11,3.1,1.56,4.82,5.83,4.5,2.38-.18,4.58-1.94,5.87-7,.35-1.34,2.18-3.33,2.82-4" transform="translate(-232.14 -240.18)" style="fill:#0ac0dd"/><path d="M510.91,240.18c27.86,0,48.93,21.16,48.95,48.21,0,27.86-21,49.59-48.88,49.61S462.05,316.31,462,288.46C462,261.41,483.06,240.2,510.91,240.18Zm.06,81.56c17.06,0,30.77-14.41,30.76-33.33,0-18.13-13.75-32-30.81-32s-30.77,13.88-30.76,32C480.17,307.37,493.91,321.75,511,321.74Z" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M503.71,324.9s1.71-36.38,33-37.66c0,0-22.68,11.65-21.28,37.69,0,0-4.54-1.24-11.69,0" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M488.17,319.81s4.62-41.07,41.88-42.6c0,0-27.86,8.1-31.66,48.8,0,0-1.13-7.64-9.66-6.2" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M472.72,308.58s2.75-20.66,24.12-35.13c6.26-4.24,15.7-8.09,25.49-6.48a49.75,49.75,0,0,0-18.48,10.23c-8.8,7.66-17.15,21.07-19.58,41.65,0,0-6.06-8.17-11.55-10.27" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M344.45,240.18c27.86,0,48.91,21.19,48.91,48.24,0,27.86-21.05,49.58-48.91,49.58s-48.91-21.72-48.91-49.58C295.54,261.37,316.6,240.18,344.45,240.18Zm0,81.56c17.06,0,30.79-14.39,30.79-33.32,0-18.12-13.73-32-30.79-32s-30.78,13.86-30.78,32C313.67,307.35,327.39,321.74,344.45,321.74Z" transform="translate(-232.14 -240.18)" style="fill:#0ac0dd"/><path d="M240.81,256.57h-8.67V241.78h43.32c17.72,0,30.12,12.39,30.12,30.78s-12.4,31.19-30.12,31.19H258.27V336.4H240.81Zm31.45,32.25c9.86,0,15.46-6.39,15.46-16.26s-5.6-16-15.19-16H258.27v32.25Z" transform="translate(-232.14 -240.18)" style="fill:#fff"/><path d="M448.49,303.45h14.44c-5,11-15.46,18.29-27.59,18.29-17.06,0-30.78-14.39-30.78-33.32,0-18.12,13.72-32,30.78-32a30.17,30.17,0,0,1,22.77,10.27c5.62-9.07,6-10.07,9.42-15a49.28,49.28,0,0,0-32.19-11.51c-27.85,0-48.91,21.19-48.91,48.24,0,27.86,21.06,49.58,48.91,49.58s48.78-21.6,48.91-49.33H448.49Z" transform="translate(-232.14 -240.18)" style="fill:#007940"/><path d="M569,241.37a9.45,9.45,0,1,1-9.18,9.44A9.33,9.33,0,0,1,569,241.37Zm0,17.5a8.06,8.06,0,1,0-7.64-8.06A7.8,7.8,0,0,0,569,258.87ZM565.91,247H565v-1.22h4.55a2.87,2.87,0,0,1,3,3,2.65,2.65,0,0,1-1.9,2.68v0a1.14,1.14,0,0,1,.52.55l1.17,2.34a.69.69,0,0,0,.7.34h.26v1.17h-.75c-.75,0-1.09-.08-1.46-.78l-1.4-2.76a.87.87,0,0,0-.94-.57h-1.4v4.11h-1.46Zm3.36,3.67a1.71,1.71,0,0,0,1.79-1.88,1.65,1.65,0,0,0-1.79-1.79h-1.9v3.67Z" transform="translate(-232.14 -240.18)" style="fill:#fff"/></svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 346.15 97.82" aria-label="PoGo" id="logoSvg"><path d="M522.31,267c-.45,0-1.52.08-1.52.08s-2.67,1.28-4.84,2.23a66.43,66.43,0,0,0-8.16,4.15c.11,3.1,1.56,4.82,5.83,4.5,2.38-.18,4.58-1.94,5.87-7,.35-1.34,2.18-3.33,2.82-4" transform="translate(-232.14 -240.18)" style="fill:#0ac0dd"/><path d="M510.91,240.18c27.86,0,48.93,21.16,48.95,48.21,0,27.86-21,49.59-48.88,49.61S462.05,316.31,462,288.46C462,261.41,483.06,240.2,510.91,240.18Zm.06,81.56c17.06,0,30.77-14.41,30.76-33.33,0-18.13-13.75-32-30.81-32s-30.77,13.88-30.76,32C480.17,307.37,493.91,321.75,511,321.74Z" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M503.71,324.9s1.71-36.38,33-37.66c0,0-22.68,11.65-21.28,37.69,0,0-4.54-1.24-11.69,0" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M488.17,319.81s4.62-41.07,41.88-42.6c0,0-27.86,8.1-31.66,48.8,0,0-1.13-7.64-9.66-6.2" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M472.72,308.58s2.75-20.66,24.12-35.13c6.26-4.24,15.7-8.09,25.49-6.48a49.75,49.75,0,0,0-18.48,10.23c-8.8,7.66-17.15,21.07-19.58,41.65,0,0-6.06-8.17-11.55-10.27" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M344.45,240.18c27.86,0,48.91,21.19,48.91,48.24,0,27.86-21.05,49.58-48.91,49.58s-48.91-21.72-48.91-49.58C295.54,261.37,316.6,240.18,344.45,240.18Zm0,81.56c17.06,0,30.79-14.39,30.79-33.32,0-18.12-13.73-32-30.79-32s-30.78,13.86-30.78,32C313.67,307.35,327.39,321.74,344.45,321.74Z" transform="translate(-232.14 -240.18)" style="fill:#0ac0dd"/><path d="M240.81,256.57h-8.67V241.78h43.32c17.72,0,30.12,12.39,30.12,30.78s-12.4,31.19-30.12,31.19H258.27V336.4H240.81Zm31.45,32.25c9.86,0,15.46-6.39,15.46-16.26s-5.6-16-15.19-16H258.27v32.25Z" transform="translate(-232.14 -240.18)" style="fill:#fff"/><path d="M448.49,303.45h14.44c-5,11-15.46,18.29-27.59,18.29-17.06,0-30.78-14.39-30.78-33.32,0-18.12,13.72-32,30.78-32a30.17,30.17,0,0,1,22.77,10.27c5.62-9.07,6-10.07,9.42-15a49.28,49.28,0,0,0-32.19-11.51c-27.85,0-48.91,21.19-48.91,48.24,0,27.86,21.06,49.58,48.91,49.58s48.78-21.6,48.91-49.33H448.49Z" transform="translate(-232.14 -240.18)" style="fill:#007940"/><path d="M569,241.37a9.45,9.45,0,1,1-9.18,9.44A9.33,9.33,0,0,1,569,241.37Zm0,17.5a8.06,8.06,0,1,0-7.64-8.06A7.8,7.8,0,0,0,569,258.87ZM565.91,247H565v-1.22h4.55a2.87,2.87,0,0,1,3,3,2.65,2.65,0,0,1-1.9,2.68v0a1.14,1.14,0,0,1,.52.55l1.17,2.34a.69.69,0,0,0,.7.34h.26v1.17h-.75c-.75,0-1.09-.08-1.46-.78l-1.4-2.76a.87.87,0,0,0-.94-.57h-1.4v4.11h-1.46Zm3.36,3.67a1.71,1.71,0,0,0,1.79-1.88,1.65,1.65,0,0,0-1.79-1.79h-1.9v3.67Z" transform="translate(-232.14 -240.18)" style="fill:#fff"/></svg>
     <div class="title">Onsite Invoice</div>
   </div>
   <button type="button" id="newBtn">New</button>
@@ -260,7 +261,6 @@
     document.querySelectorAll('[data-save]').forEach(el => { el.value = ''; });
     $('techName').value = tech;
     $('reportDate').value = todayISO();
-    photos.forEach(p => URL.revokeObjectURL(p.url));
     photos = [];
     renderPhotos();
   }
@@ -381,8 +381,7 @@
   });
 
   // ===== Photos =====
-  let photos = []; // { name, blob, url }
-  let photoCount = 0;
+  let photos = []; // { dataUrl, w, h }
 
   function loadImage(file) {
     return new Promise((resolve, reject) => {
@@ -393,27 +392,22 @@
       img.src = url;
     });
   }
-  async function shrink(file) {
-    try {
-      const img = await loadImage(file);
-      const scale = Math.min(1, MAX_PHOTO_PX / Math.max(img.naturalWidth, img.naturalHeight));
-      const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
-      const c = document.createElement('canvas');
-      c.width = w; c.height = h;
-      c.getContext('2d').drawImage(img, 0, 0, w, h);
-      const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.82));
-      return blob || file;
-    } catch (e) { return file; }
+  async function prepPhoto(file) {
+    const img = await loadImage(file);
+    const scale = Math.min(1, MAX_PHOTO_PX / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(img, 0, 0, w, h);
+    return { dataUrl: c.toDataURL('image/jpeg', 0.8), w, h };
   }
   async function addFiles(fileList) {
     const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
     if (!files.length) return;
     toast('Adding photo' + (files.length > 1 ? 's' : '') + '…', 1500);
     for (const f of files) {
-      const blob = await shrink(f);
-      photoCount++;
-      const stamp = ($('reportDate').value || todayISO()).replace(/-/g, '');
-      photos.push({ name: `pogo-${stamp}-${photoCount}.jpg`, blob, url: URL.createObjectURL(blob) });
+      try { photos.push(await prepPhoto(f)); }
+      catch (e) { toast('One photo could not be read and was skipped.'); }
     }
     renderPhotos();
   }
@@ -423,19 +417,15 @@
     photos.forEach((p, i) => {
       const d = document.createElement('div');
       d.className = 'ph';
-      d.innerHTML = `<img src="${p.url}" alt="Photo ${i + 1}"><span class="n">${i + 1}</span>`;
+      d.innerHTML = `<img src="${p.dataUrl}" alt="Photo ${i + 1}"><span class="n">${i + 1}</span>`;
       const b = document.createElement('button');
       b.type = 'button'; b.textContent = '×'; b.setAttribute('aria-label', 'Remove photo ' + (i + 1));
-      b.addEventListener('click', () => {
-        URL.revokeObjectURL(p.url);
-        photos.splice(i, 1);
-        renderPhotos();
-      });
+      b.addEventListener('click', () => { photos.splice(i, 1); renderPhotos(); });
       d.appendChild(b);
       wrap.appendChild(d);
     });
     $('photoHint').textContent = photos.length
-      ? `${photos.length} photo${photos.length > 1 ? 's' : ''} will be attached when you send.`
+      ? `${photos.length} photo${photos.length > 1 ? 's' : ''} will be placed in a PDF report when you send.`
       : 'Photos stay on this phone until you send.';
   }
   ['camInput', 'fileInput'].forEach(id => {
@@ -457,7 +447,7 @@
     b += `--- CLIENT / JOB SITE ---\n${val('clientInfo') || '(none entered)'}\n\n`;
     b += `--- WORK PERFORMED ---\n${val('workDone') || '(none entered)'}\n\n`;
     b += `--- PHOTOS ---\n`;
-    b += photos.length ? `${photos.length} attached\n` : 'None\n';
+    b += photos.length ? `${photos.length} (in attached PDF)\n` : 'None\n';
     return b;
   }
   function validate() {
@@ -469,43 +459,171 @@
     return confirm('Missing: ' + missing.join(', ') + '.\n\nSend anyway?');
   }
 
-  // ===== Send (one button) =====
-  // No photos  -> mailto: with To and Subject filled in.
-  // Photos     -> phone share sheet with the report + photos attached; pick your mail app.
-  function photoFiles() {
-    return photos.map(p => new File([p.blob], p.name, { type: 'image/jpeg' }));
+  // ===== Logo for the PDF (SVG -> PNG once at start) =====
+  const LOGO_RATIO = 97.82 / 346.15;
+  let LOGO_PNG = null;
+  (function makeLogoPng() {
+    try {
+      const svg = $('logoSvg').cloneNode(true);
+      svg.setAttribute('width', '692'); svg.setAttribute('height', String(Math.round(692 * LOGO_RATIO)));
+      const xml = new XMLSerializer().serializeToString(svg);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas');
+          c.width = 692; c.height = Math.round(692 * LOGO_RATIO);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          LOGO_PNG = c.toDataURL('image/png');
+        } catch (e) {}
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+    } catch (e) {}
+  })();
+
+  // ===== PDF report (text + photos inside) =====
+  function pdfName() {
+    return 'Onsite_Pogo_Invoice_' + ($('reportDate').value || todayISO()) + '.pdf';
   }
-  function canShareFiles(files) {
-    try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files })); }
-    catch (e) { return false; }
-  }
-  function openMailto() {
-    window.location.href =
-      `mailto:${TO_EMAIL}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(buildBody())}`;
+  function buildPdf() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'mm', format: 'letter' });
+    const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+    const M = 15, CW = W - M * 2;
+    const dateTxt = fmtDate(val('reportDate'));
+    let y;
+
+    function header() {
+      doc.setFillColor(27, 37, 48);
+      doc.rect(0, 0, W, 24, 'F');
+      if (LOGO_PNG) {
+        const lw = 44, lh = lw * LOGO_RATIO;
+        doc.addImage(LOGO_PNG, 'PNG', M, 12 - lh / 2, lw, lh);
+      } else {
+        doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(20);
+        doc.text('PoGo', M, 15);
+      }
+      doc.setTextColor(150, 201, 61); doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
+      doc.text('ONSITE POGO INVOICE', W - M, 11, { align: 'right' });
+      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
+      doc.text(dateTxt, W - M, 17, { align: 'right' });
+      doc.setTextColor(0, 0, 0);
+      return 35;
+    }
+    function need(space) {
+      if (y + space > H - 16) { doc.addPage(); y = header(); }
+    }
+    function heading(t) {
+      need(16);
+      doc.setFillColor(10, 192, 221);
+      doc.rect(M, y - 4.2, 2.5, 5.5, 'F');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(27, 37, 48);
+      doc.text(t, M + 6, y);
+      doc.setTextColor(0, 0, 0);
+      y += 7.5;
+    }
+    function para(t) {
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5);
+      doc.splitTextToSize(t && t.trim() ? t : '-', CW).forEach(line => {
+        need(6); doc.text(line, M, y); y += 5.3;
+      });
+      y += 6;
+    }
+
+    y = header();
+    heading('Visit');
+    para(`Date: ${dateTxt}\nTechnician: ${val('techName')}`);
+    heading('Client / Job Site');
+    para(val('clientInfo'));
+    heading('Work Performed');
+    para(val('workDone'));
+
+    if (photos.length) {
+      heading('Photos');
+      photos.forEach((p, i) => {
+        let w = CW, h = p.h / p.w * w;
+        const maxH = 115;
+        if (h > maxH) { h = maxH; w = p.w / p.h * h; }
+        need(h + 12);
+        doc.addImage(p.dataUrl, 'JPEG', M + (CW - w) / 2, y, w, h);
+        y += h + 5;
+        doc.setFont('helvetica', 'italic'); doc.setFontSize(9); doc.setTextColor(100, 100, 100);
+        doc.text(`Photo ${i + 1}`, W / 2, y, { align: 'center' });
+        doc.setTextColor(0, 0, 0);
+        y += 9;
+      });
+    }
+
+    const pages = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= pages; i++) {
+      doc.setPage(i);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(140, 140, 140);
+      doc.text(`Page ${i} of ${pages}`, W / 2, H - 8, { align: 'center' });
+    }
+    return doc.output('blob');
   }
 
-  $('emailBtn').addEventListener('click', async () => {
+  // ===== Send (one button) =====
+  // No photos -> email opens addressed to Dave with subject and full report.
+  // Photos    -> report + photos are built into one PDF and handed to the phone's
+  //              share menu (pick your mail app). If sharing isn't possible, the PDF
+  //              is saved and the addressed email opens so it can be attached.
+  function openMailto(extra) {
+    const body = buildBody() + (extra ? '\n' + extra + '\n' : '');
+    window.location.href =
+      `mailto:${TO_EMAIL}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(body)}`;
+  }
+  function downloadBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  $('emailBtn').addEventListener('click', () => {
     stopMic();
     if (!validate()) return;
 
     if (!photos.length) { openMailto(); return; }
 
-    const files = photoFiles();
-    if (!canShareFiles(files)) {
-      openMailto();
-      toast('This browser can\'t attach photos. Please attach them in your mail app.', 6000);
+    if (!window.jspdf) {
+      openMailto('(Photos could not be added. Please attach them to this email.)');
+      toast('Couldn\'t build the PDF (no internet?). Attach the photos in your mail app.', 6000);
       return;
     }
-    const text = `Send to: ${TO_EMAIL}\n\n${buildBody()}`;
-    try {
-      await navigator.share({ title: subject(), text, files });
-      toast(`Make sure the email is addressed to ${TO_EMAIL}`, 5000);
-    } catch (e) {
-      if (e.name !== 'AbortError') {
-        openMailto();
-        toast('Couldn\'t attach photos. Please attach them in your mail app.', 6000);
-      }
+
+    // Build synchronously so the phone still treats the share as a direct tap.
+    let blob;
+    try { blob = buildPdf(); }
+    catch (e) {
+      console.error(e);
+      openMailto('(Photos could not be added. Please attach them to this email.)');
+      toast('Couldn\'t build the PDF. Attach the photos in your mail app.', 6000);
+      return;
     }
+    const name = pdfName();
+    let file = null;
+    try { file = new File([blob], name, { type: 'application/pdf' }); } catch (e) {}
+
+    if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({
+        files: [file],
+        title: subject(),
+        text: `Send to: ${TO_EMAIL}\nSubject: ${subject()}\n\n${buildBody()}\nFull report with photos is in the attached PDF.`
+      }).then(() => {
+        toast(`Make sure the email is addressed to ${TO_EMAIL}`, 5000);
+      }).catch(err => {
+        if (err && err.name === 'AbortError') return;
+        downloadBlob(blob, name);
+        openMailto('PDF report with photos: ' + name + ' (attached)');
+        toast('PDF saved to your phone. Attach it to the email that opened.', 6000);
+      });
+      return;
+    }
+
+    downloadBlob(blob, name);
+    setTimeout(() => openMailto('PDF report with photos: ' + name + ' (attached)'), 500);
+    toast('PDF saved. Attach it to the email that just opened.', 6000);
   });
 
   // ===== Init =====

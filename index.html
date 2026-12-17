@@ -34,8 +34,8 @@
     position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.25);
   }
   header .brand{display:flex;align-items:center;gap:12px;min-width:0}
-  header svg{height:38px;width:auto;flex:none}
-  header .title{font-size:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--lime);white-space:nowrap}
+  header svg{height:34px;width:auto;flex:none}
+  header .title{font-size:12px;font-weight:700;letter-spacing:.05em;line-height:1.15;text-transform:uppercase;color:var(--lime);width:min-content}
   header button{
     background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;
     border-radius:10px;padding:8px 12px;font-size:14px;flex:none;
@@ -123,6 +123,8 @@
     opacity:0;pointer-events:none;transition:all .25s;z-index:20;text-align:center;
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .setphone{flex:none;background:transparent;color:var(--lime);border:1.5px solid var(--lime);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .setphone.on{background:var(--lime);color:var(--ink)}
   .install{border-top-color:var(--lime)}
   .install-row{display:flex;gap:14px;align-items:flex-start}
   .install-text{flex:1;min-width:0}
@@ -144,6 +146,7 @@
   .phone .dock{position:absolute;left:6px;right:6px;bottom:6px;height:22px;border-radius:7px;background:rgba(255,255,255,.45)}
   @keyframes glow{50%{box-shadow:0 0 0 4px rgba(150,201,61,.45)}}
   @media (prefers-reduced-motion: reduce){.phone .pogo{animation:none}}
+  @media (max-width:340px){header .title{display:none}}
   .hidden{display:none!important}
 </style>
 </head>
@@ -155,6 +158,7 @@
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 346.15 97.82" aria-label="PoGo" id="logoSvg"><path d="M522.31,267c-.45,0-1.52.08-1.52.08s-2.67,1.28-4.84,2.23a66.43,66.43,0,0,0-8.16,4.15c.11,3.1,1.56,4.82,5.83,4.5,2.38-.18,4.58-1.94,5.87-7,.35-1.34,2.18-3.33,2.82-4" transform="translate(-232.14 -240.18)" style="fill:#0ac0dd"/><path d="M510.91,240.18c27.86,0,48.93,21.16,48.95,48.21,0,27.86-21,49.59-48.88,49.61S462.05,316.31,462,288.46C462,261.41,483.06,240.2,510.91,240.18Zm.06,81.56c17.06,0,30.77-14.41,30.76-33.33,0-18.13-13.75-32-30.81-32s-30.77,13.88-30.76,32C480.17,307.37,493.91,321.75,511,321.74Z" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M503.71,324.9s1.71-36.38,33-37.66c0,0-22.68,11.65-21.28,37.69,0,0-4.54-1.24-11.69,0" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M488.17,319.81s4.62-41.07,41.88-42.6c0,0-27.86,8.1-31.66,48.8,0,0-1.13-7.64-9.66-6.2" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M472.72,308.58s2.75-20.66,24.12-35.13c6.26-4.24,15.7-8.09,25.49-6.48a49.75,49.75,0,0,0-18.48,10.23c-8.8,7.66-17.15,21.07-19.58,41.65,0,0-6.06-8.17-11.55-10.27" transform="translate(-232.14 -240.18)" style="fill:#96c93d"/><path d="M344.45,240.18c27.86,0,48.91,21.19,48.91,48.24,0,27.86-21.05,49.58-48.91,49.58s-48.91-21.72-48.91-49.58C295.54,261.37,316.6,240.18,344.45,240.18Zm0,81.56c17.06,0,30.79-14.39,30.79-33.32,0-18.12-13.73-32-30.79-32s-30.78,13.86-30.78,32C313.67,307.35,327.39,321.74,344.45,321.74Z" transform="translate(-232.14 -240.18)" style="fill:#0ac0dd"/><path d="M240.81,256.57h-8.67V241.78h43.32c17.72,0,30.12,12.39,30.12,30.78s-12.4,31.19-30.12,31.19H258.27V336.4H240.81Zm31.45,32.25c9.86,0,15.46-6.39,15.46-16.26s-5.6-16-15.19-16H258.27v32.25Z" transform="translate(-232.14 -240.18)" style="fill:#fff"/><path d="M448.49,303.45h14.44c-5,11-15.46,18.29-27.59,18.29-17.06,0-30.78-14.39-30.78-33.32,0-18.12,13.72-32,30.78-32a30.17,30.17,0,0,1,22.77,10.27c5.62-9.07,6-10.07,9.42-15a49.28,49.28,0,0,0-32.19-11.51c-27.85,0-48.91,21.19-48.91,48.24,0,27.86,21.06,49.58,48.91,49.58s48.78-21.6,48.91-49.33H448.49Z" transform="translate(-232.14 -240.18)" style="fill:#007940"/><path d="M569,241.37a9.45,9.45,0,1,1-9.18,9.44A9.33,9.33,0,0,1,569,241.37Zm0,17.5a8.06,8.06,0,1,0-7.64-8.06A7.8,7.8,0,0,0,569,258.87ZM565.91,247H565v-1.22h4.55a2.87,2.87,0,0,1,3,3,2.65,2.65,0,0,1-1.9,2.68v0a1.14,1.14,0,0,1,.52.55l1.17,2.34a.69.69,0,0,0,.7.34h.26v1.17h-.75c-.75,0-1.09-.08-1.46-.78l-1.4-2.76a.87.87,0,0,0-.94-.57h-1.4v4.11h-1.46Zm3.36,3.67a1.71,1.71,0,0,0,1.79-1.88,1.65,1.65,0,0,0-1.79-1.79h-1.9v3.67Z" transform="translate(-232.14 -240.18)" style="fill:#fff"/></svg>
     <div class="title">Onsite Invoice</div>
   </div>
+  <button type="button" class="setphone hidden" id="setPhoneBtn">Set to Phone</button>
 </header>
 
 <main>
@@ -185,7 +189,7 @@
           <li>Tap <b>Add to Home screen</b> or <b>Install app</b></li>
           <li>Tap <b>Install</b> or <b>Add</b></li>
         </ol>
-        <button type="button" class="linkbtn" id="installDismiss">Not now</button>
+        <button type="button" class="linkbtn" id="installDismiss">Close</button>
       </div>
     </div>
   </section>
@@ -247,7 +251,7 @@
 <div class="actions">
   <div class="inner">
     <button type="button" class="btn primary" id="emailBtn">✉️ Email Onsite Report</button>
-    <div class="to">To: <span id="toAddr"></span> &middot; v15</div>
+    <div class="to">To: <span id="toAddr"></span> &middot; v16</div>
   </div>
 </div>
 
@@ -700,45 +704,53 @@
     toast('PDF saved. Attach it to the email that just opened.', 6000);
   });
 
-  // ===== Home-screen install =====
+  // ===== Home-screen install ("Set to Phone" button in the header) =====
   const IS_STANDALONE = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let installPrompt = null;
 
-  function showInstall(mode) {
-    if (IS_STANDALONE) return;
-    try { if (sessionStorage.getItem('pogoInstallHide')) return; } catch (e) {}
-    $('installCard').classList.remove('hidden');
-    ['installAndroid', 'installIos', 'installOther'].forEach(id => $(id).classList.toggle('hidden', id !== mode));
+  function installMode() {
+    if (installPrompt) return 'installAndroid';
+    if (IS_IOS) return 'installIos';
+    return 'installOther';
   }
-  function hideInstall() { $('installCard').classList.add('hidden'); }
+  function openInstall() {
+    const mode = installMode();
+    ['installAndroid', 'installIos', 'installOther'].forEach(id => $(id).classList.toggle('hidden', id !== mode));
+    $('installCard').classList.remove('hidden');
+    $('setPhoneBtn').classList.add('on');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function closeInstall() {
+    $('installCard').classList.add('hidden');
+    $('setPhoneBtn').classList.remove('on');
+  }
+  function removeInstall() {
+    closeInstall();
+    $('setPhoneBtn').classList.add('hidden');
+  }
+
+  if (!IS_STANDALONE) $('setPhoneBtn').classList.remove('hidden');   // already on the home screen: no button
+  $('setPhoneBtn').addEventListener('click', () => {
+    if ($('installCard').classList.contains('hidden')) openInstall(); else closeInstall();
+  });
+  $('installDismiss').addEventListener('click', closeInstall);
 
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
     installPrompt = e;
-    showInstall('installAndroid');
+    if (!$('installCard').classList.contains('hidden')) openInstall();   // switch to the one-tap button
   });
   $('installBtn').addEventListener('click', async () => {
-    if (!installPrompt) { showInstall('installOther'); return; }
+    if (!installPrompt) { openInstall(); return; }
     installPrompt.prompt();
     const choice = await installPrompt.userChoice;
     installPrompt = null;
-    if (choice.outcome === 'accepted') { hideInstall(); toast('Look for the PoGo icon on your home screen', 4000); }
-    else showInstall('installOther');
+    if (choice.outcome === 'accepted') { removeInstall(); toast('Look for the PoGo icon on your home screen', 4000); }
+    else openInstall();
   });
-  window.addEventListener('appinstalled', hideInstall);
-  $('installDismiss').addEventListener('click', () => {
-    hideInstall();
-    try { sessionStorage.setItem('pogoInstallHide', '1'); } catch (e) {}
-  });
+  window.addEventListener('appinstalled', removeInstall);
 
-  if (!IS_STANDALONE) {
-    if (IS_IOS) showInstall('installIos');
-    else if (/Android/i.test(navigator.userAgent)) {
-      // If Chrome hasn't offered its one-tap install after a moment, show the menu steps
-      setTimeout(() => { if (!installPrompt) showInstall('installOther'); }, 2500);
-    }
-  }
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
